@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MiniBot CRM - Panel de Control</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      --panel-bg: rgba(30, 41, 59, 0.7);
+      --border-color: rgba(255, 255, 255, 0.1);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --success: #10b981;
+      --warning: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      width: 100%;
+      max-width: 1100px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      background: linear-gradient(to right, #818cf8, #e0e7ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    .btn-refresh {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    }
+
+    .btn-refresh:hover {
+      background: var(--primary-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
+    }
+
+    .btn-refresh:active {
+      transform: translateY(0);
+    }
+
+    main {
+      width: 100%;
+      max-width: 1100px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      padding: 1.5rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      min-width: 700px;
+    }
+
+    th, td {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    th {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+    }
+
+    td {
+      font-size: 0.95rem;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr {
+      transition: background-color 0.2s ease;
+    }
+
+    tr:hover {
+      background-color: rgba(255, 255, 255, 0.03);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.35rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+
+    .badge.pendiente {
+      background-color: rgba(245, 158, 11, 0.15);
+      color: var(--warning);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .badge.confirmada {
+      background-color: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .phone {
+      font-family: monospace;
+      color: var(--text-muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 0;
+      color: var(--text-muted);
+    }
+
+    /* Micro-animation loader */
+    .spinner {
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      border-left-color: white;
+      border-radius: 50%;
+      width: 16px;
+      height: 16px;
+      animation: spin 0.8s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>MiniBot CRM</h1>
+    <button class="btn-refresh" id="refreshBtn" onclick="cargarSolicitudes()">
+      <div class="spinner" id="spinner"></div>
+      <span id="btnText">Actualizar Datos</span>
+    </button>
+  </header>
+
+  <main>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Contacto</th>
+          <th>Teléfono</th>
+          <th>Producto</th>
+          <th>Estado</th>
+          <th>Evento ID</th>
+          <th>Fecha Registro</th>
+        </tr>
+      </thead>
+      <tbody id="tablaBody">
+        <tr>
+          <td colspan="7" class="empty-state">Cargando solicitudes...</td>
+        </tr>
+      </tbody>
+    </table>
+  </main>
+
+  <script>
+    async function cargarSolicitudes() {
+      const spinner = document.getElementById('spinner');
+      const btnText = document.getElementById('btnText');
+      const tablaBody = document.getElementById('tablaBody');
+      
+      // Mostrar loading micro-animation
+      spinner.style.display = 'block';
+      btnText.textContent = 'Cargando...';
+
+      try {
+        const respuesta = await fetch('/solicitudes');
+        if (!respuesta.ok) throw new Error('Error al obtener solicitudes');
+        
+        const solicitudes = await respuesta.json();
+        
+        if (solicitudes.length === 0) {
+          tablaBody.innerHTML = `
+            <tr>
+              <td colspan="7" class="empty-state">No hay solicitudes registradas aún.</td>
+            </tr>
+          `;
+        } else {
+          tablaBody.innerHTML = solicitudes.map(sol => {
+            const fecha = new Date(sol.creado_en).toLocaleString('es-ES', {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit'
+            });
+            return `
+              <tr>
+                <td><strong>#${sol.id}</strong></td>
+                <td>${sol.contacto || '<em>Sin nombre</em>'}</td>
+                <td><span class="phone">${sol.telefono}</span></td>
+                <td>${sol.producto}</td>
+                <td>
+                  <span class="badge ${sol.estado}">
+                    ${sol.estado}
+                  </span>
+                </td>
+                <td><span style="font-family: monospace;">${sol.evento_id || '-'}</span></td>
+                <td>${fecha}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      } catch (error) {
+        console.error(error);
+        tablaBody.innerHTML = `
+          <tr>
+            <td colspan="7" class="empty-state" style="color: #ef4444;">Error al cargar las solicitudes del servidor.</td>
+          </tr>
+        `;
+      } finally {
+        // Ocultar loading
+        spinner.style.display = 'none';
+        btnText.textContent = 'Actualizar Datos';
+      }
+    }
+
+    // Carga inicial
+    document.addEventListener('DOMContentLoaded', cargarSolicitudes);
+  </script>
+</body>
+</html>
