@@ -1,0 +1,84 @@
+### Variables de Configuración
+@hostname = localhost
+@port = 3000
+@host = http://{{hostname}}:{{port}}
+@webhookSecret = super_secret_webhook_key_2026
+
+### 1. Iniciar/Reiniciar Conversación (Paso 1: Saludo)
+# Envía esto para iniciar o reiniciar la sesión. El bot responderá saludando y pidiendo el nombre.
+POST {{host}}/messages
+Content-Type: application/json
+
+{
+  "from": "555123456",
+  "text": "reiniciar"
+}
+
+###
+
+### 2. Proporcionar Nombre (Paso 2: Envío de Catálogo + Imagen)
+# El usuario responde con su nombre. El bot responde con el catálogo e imagen del producto.
+POST {{host}}/messages
+Content-Type: application/json
+
+{
+  "from": "555123456",
+  "text": "Carlos"
+}
+
+###
+
+### 3. Solicitar Producto (Paso 3: Solicitud Creada Pendiente)
+# El usuario elige el producto de interés. Esto crea la solicitud en estado 'pendiente' en la DB.
+POST {{host}}/messages
+Content-Type: application/json
+
+{
+  "from": "555123456",
+  "text": "Smart Assistant"
+}
+
+###
+
+### 4. Consultar solicitudes (GET a base de datos para CRM)
+# Endpoint que usa el panel del CRM para leer los datos en tiempo real de SQLite.
+GET {{host}}/solicitudes
+
+###
+
+### 5. Webhook - Confirmación de la Solicitud (Estado 'confirmada')
+# Simula la confirmación de pago o validación externa. Cambiará el estado a 'confirmada' en la DB.
+POST {{host}}/webhook/confirmacion
+Content-Type: application/json
+x-webhook-secret: {{webhookSecret}}
+
+{
+  "evento_id": "evt_demo_abc123",
+  "solicitud_id": 1
+}
+
+###
+
+### 6. Webhook - Intento Duplicado (Idempotencia Fuerte)
+# Envía el mismo evento_id. El servidor responderá con 200 de forma limpia sin duplicar filas ni dar error.
+POST {{host}}/webhook/confirmacion
+Content-Type: application/json
+x-webhook-secret: {{webhookSecret}}
+
+{
+  "evento_id": "evt_demo_abc123",
+  "solicitud_id": 1
+}
+
+###
+
+### 7. Webhook - Intento sin Secreto Correcto (Falla 401)
+# Intento no autorizado. Debería retornar 401.
+POST {{host}}/webhook/confirmacion
+Content-Type: application/json
+x-webhook-secret: incorrecto_secret_key
+
+{
+  "evento_id": "evt_no_autorizado",
+  "solicitud_id": 1
+}
